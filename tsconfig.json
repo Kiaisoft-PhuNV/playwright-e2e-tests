@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "baseUrl": ".",
+    "paths": { "@src/*": ["src/*"], "@tests/*": ["tests/*"] },
+    "esModuleInterop": true,
+    "strict": false 
+  }
+}
