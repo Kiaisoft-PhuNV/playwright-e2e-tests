@@ -6,18 +6,19 @@ import path from 'path';
 import fs from 'fs/promises';
 
 const execAsync = promisify(exec);
-
 const app = express();
+const projectRoot = process.cwd();
+
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Middleware để serve static files (screenshots, reports)
-const projectRoot = process.cwd();
+// Static file serving
 app.use('/screenshots', express.static(path.join(projectRoot, 'screenshots')));
 app.use('/playwright-report', express.static(path.join(projectRoot, 'playwright-report')));
 app.use('/test-results', express.static(path.join(projectRoot, 'test-results')));
 
-// Store test run status
+// Types
 interface TestRunStatus {
     runId: string;
     status: 'running' | 'completed' | 'failed';
@@ -27,18 +28,24 @@ interface TestRunStatus {
     error?: string;
 }
 
+// In-memory storage for test runs
 const testRuns = new Map<string, TestRunStatus>();
 
-// API giả lập việc Reset Database (Gọi trước hoặc sau khi test)
+// API Routes
+
+/**
+ * Database reset endpoint (mock implementation)
+ * TODO: Implement actual database connection and cleanup logic
+ */
 app.post('/api/rewind-db', (req, res) => {
-    // Trong dự án thật, code kết nối SQL sẽ nằm ở đây
-    console.log('[MCP SERVER] ⚠️ Received signal to CLEAN DATABASE for environment: Staging');
-    console.log('[MCP SERVER] ♻️ Database cleaned successfully!');
-    
+    console.log('[SERVER] Database cleanup requested for Staging environment');
     res.json({ status: 'success', message: 'Mock DB Reset Complete' });
 });
 
-// API để trigger Playwright tests
+/**
+ * Trigger Playwright test execution
+ * Returns immediately with runId for status polling
+ */
 app.post('/api/run-tests', async (req, res) => {
     const runId = `run-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     
@@ -48,14 +55,13 @@ app.post('/api/run-tests', async (req, res) => {
         startTime: new Date()
     });
 
-    // Trả về ngay runId để client có thể poll status
     res.json({ 
         status: 'accepted', 
         runId,
         message: 'Test run started. Use /api/test-status/:runId to check progress.'
     });
 
-    // Chạy tests trong background
+    // Execute tests in background
     runTests(runId).catch(err => {
         console.error(`[TEST RUN ${runId}] Error:`, err);
         const run = testRuns.get(runId);
@@ -67,7 +73,9 @@ app.post('/api/run-tests', async (req, res) => {
     });
 });
 
-// API để lấy status của test run
+/**
+ * Get test run status by runId
+ */
 app.get('/api/test-status/:runId', (req, res) => {
     const { runId } = req.params;
     const run = testRuns.get(runId);
@@ -79,16 +87,20 @@ app.get('/api/test-status/:runId', (req, res) => {
     res.json(run);
 });
 
-// API để lấy danh sách tất cả test runs
+/**
+ * Get list of all test runs (latest 50)
+ */
 app.get('/api/test-runs', (req, res) => {
     const runs = Array.from(testRuns.values())
         .sort((a, b) => b.startTime.getTime() - a.startTime.getTime())
-        .slice(0, 50); // Latest 50 runs
+        .slice(0, 50);
     
     res.json({ runs });
 });
 
-// API để lấy danh sách screenshots
+/**
+ * Get list of all screenshots
+ */
 app.get('/api/screenshots', async (req, res) => {
     try {
         const screenshotsDir = path.join(projectRoot, 'screenshots');
@@ -107,7 +119,9 @@ app.get('/api/screenshots', async (req, res) => {
     }
 });
 
-// API health check
+/**
+ * Health check endpoint
+ */
 app.get('/api/health', (req, res) => {
     res.json({ 
         status: 'healthy', 
@@ -116,36 +130,33 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// Function để chạy Playwright tests
+/**
+ * Execute Playwright tests in background
+ */
 async function runTests(runId: string) {
     console.log(`[TEST RUN ${runId}] Starting Playwright tests...`);
     
     try {
-        // Đảm bảo thư mục screenshots tồn tại
         const screenshotsDir = path.join(projectRoot, 'screenshots');
         await fs.mkdir(screenshotsDir, { recursive: true });
         
-        // Chạy Playwright tests
         const { stdout, stderr } = await execAsync('npx playwright test', {
             cwd: projectRoot,
-            maxBuffer: 10 * 1024 * 1024 // 10MB
+            maxBuffer: 10 * 1024 * 1024
         });
         
         console.log(`[TEST RUN ${runId}] Tests completed`);
-        console.log(`[TEST RUN ${runId}] Output:`, stdout);
         
         if (stderr) {
             console.warn(`[TEST RUN ${runId}] Warnings:`, stderr);
         }
         
-        // Đọc test results nếu có
         let results = null;
         try {
             const resultsPath = path.join(projectRoot, 'test-results', '.last-run.json');
             const resultsData = await fs.readFile(resultsPath, 'utf-8');
             results = JSON.parse(resultsData);
         } catch (err) {
-            // File không tồn tại hoặc không parse được - không phải lỗi nghiêm trọng
             console.log(`[TEST RUN ${runId}] Could not read test results file`);
         }
         
@@ -176,9 +187,10 @@ async function runTests(runId: string) {
     }
 }
 
+// Server startup
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`🚀 Playwright Test Server running on port ${PORT}`);
-    console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
-    console.log(`🧪 Trigger tests: POST http://localhost:${PORT}/api/run-tests`);
+    console.log(`Server running on port ${PORT}`);
+    console.log(`Health check: http://localhost:${PORT}/api/health`);
+    console.log(`Trigger tests: POST http://localhost:${PORT}/api/run-tests`);
 });

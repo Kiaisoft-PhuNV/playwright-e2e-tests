@@ -1,7 +1,7 @@
 {
   "name": "playwright-e2e-tests",
   "version": "1.0.0",
-  "description": "Playwright E2E Test Server với API để trigger tests và báo cáo kết quả",
+  "description": "Playwright E2E Test Server with API to trigger tests and report results",
   "main": "index.js",
   "scripts": {
     "start": "ts-node src/server.ts",

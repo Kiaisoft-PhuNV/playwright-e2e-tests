@@ -7,7 +7,7 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 
-# Screenshots (giữ lại thư mục nhưng ignore nội dung)
+# Screenshots (keep directory structure, ignore content)
 screenshots/*
 !screenshots/.gitkeep
 

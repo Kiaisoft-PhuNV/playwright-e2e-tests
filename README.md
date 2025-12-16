@@ -1,47 +1,120 @@
 # Playwright E2E Test Server
 
-Server tự động hóa test với Playwright, hỗ trợ trigger tests qua API và báo cáo kết quả.
+Automated E2E testing infrastructure with Playwright, Express API server, and CI/CD integration.
 
-## 🎯 Mục đích
+## Overview
 
-Flow hoạt động:
-1. **Devin** viết test case → push lên repo
-2. **Playwright** tự động chạy tests
-3. **Server** báo cáo kết quả, screenshots, reports
+This project provides a complete E2E testing solution with:
+- **Express API Server**: Trigger tests, manage test runs, and serve test artifacts
+- **Playwright Tests**: Automated browser testing with Page Object Model
+- **CI/CD Integration**: GitHub Actions workflow for automated test execution
+- **Artifact Management**: Organized screenshots, HTML reports, and test results
 
-## 🚀 Cài đặt
+## Workflow
+
+```
+Test Case → Devin (writes & pushes) → CI/CD (auto-trigger) → Setup DB → Run Tests → Cleanup DB → Artifacts → Review
+```
+
+## Quick Start
+
+### Installation
 
 ```bash
-# Install dependencies
 npm install
-
-# Install Playwright browsers
 npm run install:browsers
 ```
 
-## 📝 Scripts
+### Run Server
 
 ```bash
-# Chạy server
 npm start
-
-# Chạy server với hot-reload (development)
-npm run dev
-
-# Chạy tests
-npm test
-
-# Chạy tests với UI
-npm run test:ui
-
-# Chạy tests với browser visible
-npm run test:headed
-
-# Xem test report
-npm run test:report
+# Server runs on http://localhost:3000
 ```
 
-## 🔌 API Endpoints
+### Run Tests
+
+```bash
+# Run all tests
+npm test
+
+# Run with UI
+npm run test:ui
+
+# Run with visible browser
+npm run test:headed
+```
+
+## Project Structure
+
+```
+playwright-e2e-tests/
+├── .github/
+│   └── workflows/
+│       └── playwright.yml          # GitHub Actions CI/CD workflow
+│
+├── src/
+│   └── server.ts                    # Express API server with endpoints
+│
+├── tests/
+│   ├── specs/                       # Test specification files
+│   │   └── saucedemo.spec.ts       # Example test file
+│   ├── pages/                       # Page Object Model classes
+│   │   ├── login.page.ts           # Login page object
+│   │   └── inventory.page.ts       # Inventory page object
+│   └── helpers/                     # Test helper utilities
+│       ├── screenshot.ts           # Screenshot helper functions
+│       └── README.md               # Helper documentation
+│
+├── screenshots/                     # Test screenshots (organized by test file)
+│   └── {test-file}/                # Screenshots grouped by test file
+│
+├── playwright-report/               # HTML test reports
+├── test-results/                    # Test results (JSON, JUnit XML)
+│
+├── docker-compose.yml               # Docker Compose configuration
+├── Dockerfile                       # Docker image definition
+├── playwright.config.ts             # Playwright configuration
+├── tsconfig.json                    # TypeScript configuration
+└── package.json                     # Project dependencies and scripts
+```
+
+### File Descriptions
+
+#### Configuration Files
+
+- **`playwright.config.ts`**: Playwright test configuration (browsers, reporters, retries, etc.)
+- **`tsconfig.json`**: TypeScript compiler configuration
+- **`package.json`**: Node.js dependencies and npm scripts
+- **`Dockerfile`**: Docker image for server deployment
+- **`docker-compose.yml`**: Docker Compose setup for local development
+
+#### Source Code
+
+- **`src/server.ts`**: Express API server with endpoints for:
+  - Test execution (`POST /api/run-tests`)
+  - Test status tracking (`GET /api/test-status/:runId`)
+  - Test runs listing (`GET /api/test-runs`)
+  - Screenshots listing (`GET /api/screenshots`)
+  - Database reset (`POST /api/rewind-db`)
+  - Health check (`GET /api/health`)
+  - Static file serving (screenshots, reports, test-results)
+
+#### Test Files
+
+- **`tests/specs/*.spec.ts`**: Test specification files (written by Devin)
+- **`tests/pages/*.page.ts`**: Page Object Model classes for page interactions
+- **`tests/helpers/screenshot.ts`**: Helper functions for organized screenshot management
+
+#### CI/CD
+
+- **`.github/workflows/playwright.yml`**: GitHub Actions workflow that:
+  - Triggers on push/PR to main/master
+  - Installs dependencies and Playwright browsers
+  - Runs E2E tests
+  - Uploads artifacts (reports, screenshots, test-results)
+
+## API Endpoints
 
 ### Health Check
 ```bash
@@ -52,33 +125,14 @@ GET /api/health
 ```bash
 POST /api/run-tests
 ```
+Returns: `{ status: 'accepted', runId: '...', message: '...' }`
 
-Response:
-```json
-{
-  "status": "accepted",
-  "runId": "run-1234567890-abc123",
-  "message": "Test run started. Use /api/test-status/:runId to check progress."
-}
-```
-
-### Check Test Status
+### Get Test Status
 ```bash
 GET /api/test-status/:runId
 ```
 
-Response:
-```json
-{
-  "runId": "run-1234567890-abc123",
-  "status": "completed",
-  "startTime": "2024-01-01T00:00:00.000Z",
-  "endTime": "2024-01-01T00:05:00.000Z",
-  "results": { ... }
-}
-```
-
-### List All Test Runs
+### List Test Runs
 ```bash
 GET /api/test-runs
 ```
@@ -88,85 +142,105 @@ GET /api/test-runs
 GET /api/screenshots
 ```
 
-### Database Reset (Mock)
+### Database Reset
 ```bash
 POST /api/rewind-db
 ```
+Note: Currently mock implementation. TODO: Implement actual database connection.
 
-## 🐳 Docker
+## Scripts
 
 ```bash
-# Build và chạy với Docker Compose
-docker-compose up --build
+npm start              # Start Express server
+npm run dev            # Start server with hot-reload
+npm test               # Run Playwright tests
+npm run test:ui        # Run tests with UI mode
+npm run test:headed    # Run tests with visible browser
+npm run test:debug     # Run tests in debug mode
+npm run test:report    # Open test report
+npm run install:browsers  # Install Playwright browsers
+npm run build          # Build TypeScript
+```
 
-# Hoặc build Docker image
+## Docker
+
+### Build and Run
+
+```bash
+docker-compose up --build
+```
+
+### Manual Docker Commands
+
+```bash
 docker build -t playwright-test-server .
 docker run -p 3000:3000 playwright-test-server
 ```
 
-## 🔄 CI/CD
+## CI/CD
 
-GitHub Actions workflow tự động:
-- Chạy tests khi có push/PR
-- Upload test reports
-- Upload screenshots
-- Upload test results
+The project uses GitHub Actions for continuous integration:
 
-## 📁 Cấu trúc Project
+- **Trigger**: Automatically runs on push/PR to `main` or `master` branches
+- **Execution**: Runs tests across Chromium, Firefox, and WebKit
+- **Artifacts**: Uploads playwright-report, test-screenshots, and test-results
+- **Retention**: Artifacts retained for 30 days
+
+### View Results
+
+1. Go to GitHub repository → Actions tab
+2. Click on workflow run
+3. Download artifacts from the Artifacts section
+
+## Screenshot Organization
+
+Screenshots are automatically organized by test file:
 
 ```
-.
-├── src/
-│   └── server.ts          # Express server với API endpoints
-├── tests/
-│   ├── specs/             # Test files
-│   └── pages/             # Page Object Model
-├── screenshots/           # Screenshots từ tests
-├── playwright-report/     # HTML test reports
-├── test-results/          # Test results (JSON, JUnit)
-└── playwright.config.ts   # Playwright configuration
+screenshots/
+  └── {test-file-name}/
+      └── {test-name}-{browser}.png
 ```
 
-## 🧪 Ví dụ sử dụng
-
-### 1. Start server
-```bash
-npm start
+Example:
+```
+screenshots/
+  └── saucedemo/
+      ├── test-login-successfully-chromium.png
+      ├── test-login-successfully-firefox.png
+      └── test-login-successfully-webkit.png
 ```
 
-### 2. Trigger tests từ API
-```bash
-curl -X POST http://localhost:3000/api/run-tests
-```
+## Environment Variables
 
-### 3. Check status
-```bash
-curl http://localhost:3000/api/test-status/run-1234567890-abc123
-```
+Create `.env` file (optional):
 
-### 4. Xem screenshots
-Truy cập: `http://localhost:3000/screenshots/`
-
-## 📊 Tích hợp với Devin
-
-Khi Devin push test cases lên repo:
-1. GitHub Actions tự động trigger
-2. Tests chạy trong CI
-3. Results và screenshots được upload
-4. Có thể query qua API để lấy kết quả
-
-## ⚙️ Environment Variables
-
-Tạo file `.env` (optional):
-```
+```env
 PORT=3000
 NODE_ENV=production
 ```
 
-## 📝 Notes
+## Tech Stack
 
-- Server chạy trên port 3000 (mặc định)
-- Tests có thể chạy độc lập không cần server (cho CI)
-- Screenshots được lưu trong `screenshots/`
-- Reports được generate trong `playwright-report/`
+- **Backend**: Express.js, Node.js, TypeScript
+- **Testing**: Playwright
+- **CI/CD**: GitHub Actions
+- **Containerization**: Docker
+- **Architecture**: Page Object Model
 
+## Integration with Devin
+
+When Devin writes and pushes test cases:
+
+1. GitHub Actions automatically triggers
+2. Tests run in CI environment
+3. Results and screenshots are uploaded as artifacts
+4. Results can be queried via API endpoints
+
+## Notes
+
+- Server runs on port 3000 by default
+- Tests can run independently without server (for CI)
+- Screenshots are stored in `screenshots/` directory
+- Reports are generated in `playwright-report/` directory
+- Test results are stored in `test-results/` directory

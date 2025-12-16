@@ -16,6 +16,6 @@ export class InventoryPage {
     async verifyProductCount(minCount: number) {
         const count = await this.inventoryItems.count();
         expect(count).toBeGreaterThanOrEqual(minCount);
-        console.log(`✅ Verified: Found ${count} products (Min required: ${minCount})`);
+        console.log(`Verified: Found ${count} products (Min required: ${minCount})`);
     }
 }
