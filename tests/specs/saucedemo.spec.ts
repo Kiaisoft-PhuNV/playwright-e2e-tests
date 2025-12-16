@@ -1,6 +1,7 @@
 import { test } from '@playwright/test';
 import { LoginPage } from '../pages/login.page';
 import { InventoryPage } from '../pages/inventory.page';
+import { takeScreenshot } from '../helpers/screenshot';
 
 // Hook chạy sau tất cả các test trong file này
 test.afterAll(async ({ request }) => {
@@ -17,7 +18,7 @@ test.afterAll(async ({ request }) => {
     }
 });
 
-test('Test login successfully on saucedemo.com', async ({ page }) => {
+test('Test login successfully on saucedemo.com', async ({ page }, testInfo) => {
     const loginPage = new LoginPage(page);
     const inventoryPage = new InventoryPage(page);
 
@@ -33,6 +34,6 @@ test('Test login successfully on saucedemo.com', async ({ page }) => {
     // 4. Verify Products > 6
     await inventoryPage.verifyProductCount(6);
 
-    // 5. Take Screenshot
-    await page.screenshot({ path: 'screenshots/saucedemo-success.png', fullPage: true });
+    // 5. Take Screenshot (organized by test file)
+    await takeScreenshot(page, testInfo, 'Test login successfully on saucedemo.com', { fullPage: true });
 });
